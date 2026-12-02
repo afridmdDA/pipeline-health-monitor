@@ -1,4 +1,8 @@
 {
+  "defaults": {
+    "expected_interval_hours": 24,
+    "null_rate_threshold_pp": 0.1
+  },
   "metadata_path": "/home/hatch/workspace/projects/pipeline-health-monitor/demo/metadata.json",
   "tables": [
     {
@@ -15,7 +19,7 @@
         "type": "sqlite",
         "path": "/home/hatch/workspace/projects/pipeline-health-monitor/demo/data/pipeline.db"
       },
-      "expected_interval_hours": 24
+      "expected_interval_hours": 48
     },
     {
       "name": "products",
@@ -23,7 +27,8 @@
         "type": "csv",
         "path": "/home/hatch/workspace/projects/pipeline-health-monitor/demo/data/products.csv"
       },
-      "expected_interval_hours": 24
+      "expected_interval_hours": 24,
+      "null_rate_threshold_pp": 0.05
     }
   ]
 }

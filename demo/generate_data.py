@@ -98,6 +98,13 @@ def main() -> None:
     products.to_csv(PRODUCTS_CSV, index=False)
 
     config = {
+        # Per-table thresholds: a slow dimension table gets a longer
+        # freshness window, and price completeness gets a stricter
+        # null-rate limit. Anything not set per table falls back here.
+        "defaults": {
+            "expected_interval_hours": 24,
+            "null_rate_threshold_pp": 0.10,
+        },
         "metadata_path": str(METADATA_PATH),
         "tables": [
             {
@@ -108,12 +115,15 @@ def main() -> None:
             {
                 "name": "customers",
                 "source": {"type": "sqlite", "path": str(DB_PATH)},
-                "expected_interval_hours": 24,
+                # Dimension table, refreshed every two days.
+                "expected_interval_hours": 48,
             },
             {
                 "name": "products",
                 "source": {"type": "csv", "path": str(PRODUCTS_CSV)},
                 "expected_interval_hours": 24,
+                # Price completeness matters: flag a smaller null spike.
+                "null_rate_threshold_pp": 0.05,
             },
         ],
     }

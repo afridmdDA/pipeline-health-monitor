@@ -74,6 +74,19 @@ class Monitor:
         return datetime.fromisoformat(stamp)
 
     # -- running checks ------------------------------------------------
+    def threshold(self, table_cfg: dict, key: str, default):
+        """Resolve one threshold for a table.
+
+        Precedence: the table's own value wins, then the config-level
+        ``defaults`` block, then the hardcoded default. That lets a
+        slow dimension table get a 48-hour freshness window while a
+        daily fact table keeps 24 hours, without repeating every
+        threshold on every table.
+        """
+        if key in table_cfg:
+            return table_cfg[key]
+        return self.config.get("defaults", {}).get(key, default)
+
     def run(self, enhance: bool = False) -> list[Finding]:
         """Run every configured check and return the list of findings."""
         self.findings = []
@@ -87,7 +100,9 @@ class Monitor:
             snapshot = snapshot_table(df)
 
             # 1. Freshness
-            interval_hours = table_cfg.get("expected_interval_hours", 24)
+            interval_hours = self.threshold(
+                table_cfg, "expected_interval_hours", 24
+            )
             finding = check_freshness(
                 name,
                 self.last_updated(table_cfg),
@@ -102,7 +117,7 @@ class Monitor:
                 name,
                 snapshot["row_count"],
                 baseline.get("row_count", snapshot["row_count"]),
-                threshold=table_cfg.get("row_count_threshold", 0.20),
+                threshold=self.threshold(table_cfg, "row_count_threshold", 0.20),
             )
             if finding:
                 self.findings.append(finding)
@@ -113,7 +128,9 @@ class Monitor:
                     name,
                     snapshot["null_rates"],
                     baseline.get("null_rates", {}),
-                    threshold_pp=table_cfg.get("null_rate_threshold_pp", 0.10),
+                    threshold_pp=self.threshold(
+                        table_cfg, "null_rate_threshold_pp", 0.10
+                    ),
                 )
             )
 
@@ -132,7 +149,7 @@ class Monitor:
                     name,
                     snapshot["numeric_stats"],
                     baseline.get("numeric_stats", {}),
-                    z_threshold=table_cfg.get("value_drift_z", 2.0),
+                    z_threshold=self.threshold(table_cfg, "value_drift_z", 2.0),
                 )
             )
 

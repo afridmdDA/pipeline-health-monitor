@@ -7,7 +7,6 @@ demo-verified — no fake metrics, no production claims.
 
 ## Backlog
 
-- [ ] Per-table thresholds in config.json — freshness window and null-rate limit set per table instead of global defaults
 - [ ] `check` CLI command — run checks for a single table instead of the whole config
 - [ ] Row-count trend in the report — show the last 7 runs of row counts next to the current value
 - [ ] Slack webhook alert — post a short message to a Slack webhook on critical findings
@@ -19,4 +18,5 @@ demo-verified — no fake metrics, no production claims.
 
 ## Shipped
 
+- 2026-12-02 — Per-table thresholds in config.json: a `defaults` block sets the freshness window, null-rate limit, row-count threshold and value-drift z-score for all tables; any table can override any of them (demo: customers 48h freshness, products 5-point null-rate limit). 7 new tests; demo verifies the per-table values appear in the faulted report.
 - 2026-11-26 — Email alert output: run with findings sends the plain-English summary by email (SMTP via stdlib); skipped gracefully when unconfigured.

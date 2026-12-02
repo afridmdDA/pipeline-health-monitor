@@ -45,5 +45,22 @@ for check in freshness schema_drift null_rate; do
         exit 1
     fi
 done
+
+echo ""
+echo "=== 6. Verify per-table thresholds were honoured ==="
+# products uses its own null-rate limit (0.05 -> "5 points"), not the
+# config default (0.10); orders uses its own 24-hour freshness window.
+if grep -q "threshold 5 points" reports/faulted.md; then
+    echo "  per-table null-rate threshold used for products (5 points)"
+else
+    echo "  MISSED: products null-rate finding does not show its 5-point threshold"
+    exit 1
+fi
+if grep -q "expected at least every 24 hours" reports/faulted.md; then
+    echo "  per-table freshness window used for orders (24 hours)"
+else
+    echo "  MISSED: orders freshness finding does not show its 24-hour window"
+    exit 1
+fi
 echo ""
 echo "DEMO PASS: stale table, schema change, and null spike all caught."

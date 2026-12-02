@@ -1,6 +1,6 @@
 # Pipeline Health Report
 
-Generated: 2026-11-26T20:28:53
+Generated: 2026-12-02T16:00:22
 Tables checked: orders, customers, products
 
 ## Result: 4 problem(s) (3 critical, 1 warning)
@@ -9,7 +9,7 @@ Tables checked: orders, customers, products
 
 - **Table:** orders
 - **Check:** freshness
-- **Detail:** Last updated 2026-11-23T20:28:52.687766, 72.0 hours ago; expected at least every 24 hours.
+- **Detail:** Last updated 2026-11-29T16:00:22.066085, 72.0 hours ago; expected at least every 24 hours.
 
 The orders table is stale. Its data is 72.0 hours old, but this pipeline is supposed to refresh it every 24 hours. Every report and dashboard built on this table is now showing old numbers, and anything that depends on fresh data (alerts, billing, inventory) is making decisions on yesterday's picture. The usual causes are a failed or stuck pipeline run, a source system outage, or a schedule that was changed or disabled.
 
@@ -34,6 +34,6 @@ The customers table gained new column(s): loyalty_tier. New columns are usually 
 - **Table:** products
 - **Check:** null_rate
 - **Column:** price
-- **Detail:** Baseline null rate 1.3%; current 64.0%; rise 62.7 percentage points; threshold 10 points.
+- **Detail:** Baseline null rate 1.3%; current 64.0%; rise 62.7 percentage points; threshold 5 points.
 
 The price column in products went from 1.3% missing to 64.0% missing. That is not random noise — something upstream stopped sending this field, a source changed its format, or a transformation started blanking values. Any report, filter or model that uses price is now working with mostly empty data, so results will be incomplete or misleading.

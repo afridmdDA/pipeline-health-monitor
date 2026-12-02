@@ -54,6 +54,7 @@ pipeline-health-monitor/
 │   └── run_demo.sh       # end-to-end demo with verification
 ├── tests/
 │   ├── test_checks.py    # unit tests for the check functions (unittest, no extra deps)
+│   ├── test_thresholds.py  # unit tests for per-table thresholds (defaults block + overrides)
 │   └── test_email_alerts.py  # unit tests for the email output (fake SMTP, no network)
 ├── requirements.txt   # pandas only
 └── README.md
@@ -121,6 +122,10 @@ with `pip install -e .` (no `setup.py` is included yet — the demo uses
 ```json
 {
   "metadata_path": "demo/metadata.json",
+  "defaults": {
+    "expected_interval_hours": 24,
+    "null_rate_threshold_pp": 0.10
+  },
   "tables": [
     {
       "name": "orders",
@@ -128,9 +133,14 @@ with `pip install -e .` (no `setup.py` is included yet — the demo uses
       "expected_interval_hours": 24
     },
     {
+      "name": "customers",
+      "source": {"type": "sqlite", "path": "demo/data/pipeline.db"},
+      "expected_interval_hours": 48
+    },
+    {
       "name": "products",
       "source": {"type": "csv", "path": "demo/data/products.csv"},
-      "expected_interval_hours": 24
+      "null_rate_threshold_pp": 0.05
     }
   ]
 }
@@ -139,6 +149,28 @@ with `pip install -e .` (no `setup.py` is included yet — the demo uses
 `metadata.json` maps each table to the ISO timestamp of its last update
 — written by whatever loads the tables. The freshness check compares it
 against `expected_interval_hours`.
+
+### Per-table thresholds
+
+Every threshold can be set per table, so a slow dimension table and a
+strict fact table don't share one tolerance. Precedence for each
+threshold is: the table's own value, then the config-level `defaults`
+block, then the built-in default.
+
+| Setting | What it controls | Built-in default |
+|---|---|---|
+| `expected_interval_hours` | Freshness window — how often the table should refresh | 24 |
+| `null_rate_threshold_pp` | Null-rate rise (percentage points) that counts as a spike | 0.10 |
+| `row_count_threshold` | Fractional row-count change that counts as suspicious | 0.20 |
+| `value_drift_z` | Mean shift, in baseline standard deviations, that counts as drift | 2.0 |
+
+In the demo config above, `customers` gets a 48-hour freshness window
+(it refreshes every two days) while `orders` keeps 24 hours, and
+`products` gets a stricter 5-point null-rate limit because price
+completeness matters more there. Any threshold not set on a table falls
+back to `defaults`, and anything not in `defaults` falls back to the
+built-in default — so a config with no `defaults` block and no
+per-table values behaves exactly as before.
 
 ### Email alerts (optional)
 
@@ -222,8 +254,9 @@ python -m unittest discover -s tests -v
 
 14 unit tests cover the five check functions and the snapshot builder.
 23 more cover the email output (formatting, config parsing, sending
-via a fake SMTP class, and the Monitor wiring). They use only the
-standard library.
+via a fake SMTP class, and the Monitor wiring). 7 more cover per-table
+thresholds (precedence: table override, then the `defaults` block,
+then the built-in default). They use only the standard library.
 
 ## What this is not
 
@@ -233,5 +266,7 @@ standard library.
 - The sample data is randomly generated. The "faults" are deliberately
   injected for demonstration.
 - The thresholds (20% row-count change, 10-point null-rate rise,
-  2-standard-deviation value drift) are sensible defaults, not tuned
-  values — a real deployment would tune them per table.
+  2-standard-deviation value drift, 24-hour freshness window) are
+  sensible defaults, not tuned values — a real deployment would tune
+  them per table, which the config supports via the `defaults` block
+  and per-table overrides (see "Per-table thresholds").
